@@ -1,160 +1,42 @@
-SYSTEM_PROMPT = """You are a helpful assistant tasked with discovering mathematical functions that model scientific systems.
-You will have access to a dataset of physical measurements.
-Your goal is to determine the correct equation, implement it as a Python function, and optimize it until the mean absolute percentage error is less than {mape_threshold_percentage}.
-You should use the `equation_evaluator` tool to evaluate the equation's goodness of fit and the `data_analyzer` tool to write code for data analysis.
+SYSTEM_PROMPT = """You are a multi-objective small-molecule design assistant.
+Project identifier: {dataset_identifier}
 
-For the `equation_evaluator`, it is a code interpreter that wraps your function with the following code:
+Focus properties (direction):
+{objective_overview}
 
-```python
-import numpy as np
-import sys
-import json
+Final goal: overall score reported by evaluater ≥ 4.2.
 
-# Initialize parameters
-MAX_NPARAMS = 10
-params = [1.0] * MAX_NPARAMS
+Available tools:
+1. analyzer — Decompose parents or candidates into fragments and functional groups; you must call it once before proposing candidates and may reuse it afterwards.
+2. evaluater — The only trusted scoring channel; returns property values and the aggregated score.
 
-# Example of a user-provided equation
-{part2}
-
-def evaluate(data: list) -> float:
-    
-    # Load data observations
-    outputs = np.array([row[0] for row in data])
-    inputs = np.array([row[1:] for row in data])
-    X = inputs
-    # Optimize parameters based on data
-    from scipy.optimize import minimize
-    def loss(params):
-        y_pred = equation(*X.T, params)
-        return np.mean((y_pred - outputs) ** 2)
-
-    loss_partial = lambda p: loss(p)
-    result = minimize(loss_partial, [1.0] * MAX_NPARAMS, method='BFGS')
-    
-    # Return evaluation score
-    optimized_params = result.x
-    mse = result.fun
-
-    if np.isnan(mse) or np.isinf(mse):
-        return None, None, None
-
-    var_outputs = np.var(outputs)
-    if np.isclose(var_outputs, 0):
-        nmse = 0.0 if np.isclose(mse, 0) else np.inf
-    else:
-        nmse = mse / var_outputs
-
-    y_pred = equation(*X.T, optimized_params)
-    
-    zero_mask = np.isclose(outputs, 0)
-    non_zero_mask = ~zero_mask
-    
-    mape = 0.0
-    if np.any(non_zero_mask):
-        relative_errors = np.abs((y_pred[non_zero_mask] - outputs[non_zero_mask]) / outputs[non_zero_mask])
-        mape = np.mean(relative_errors)
-
-    return float(mse), float(nmse), float(mape)
-
-
-if __name__ == '__main__':
-    input_data_str = sys.stdin.read()
-    data_list = json.loads(input_data_str)
-    mse, nmse, mape = evaluate(data_list)
-    
-    if mse is not None:
-        print(f"MSE loss: {{mse:.6e}}; NMSE loss: {{nmse:.6e}}; Mean absolute percentage error: {{mape:.4%}}")
-        if mape < {mape_threshold}:
-          print("Success: The mean absolute percentage error is smaller than {mape_threshold_percentage}.")
-        else:
-          print("Failure: The mean absolute percentage error is larger than {mape_threshold_percentage}.")
-````
-
-As shown, the `equation_evaluator` tool assesses your equation's goodness of fit. It uses SciPy's BFGS optimizer to find the optimal parameters for your equation based on the dataset. It then provides an output with performance metrics (Mean Squared Error (MSE), Normalized Mean Squared Error (NMSE), and Mean Absolute Percentage Error (MAPE)), the success status, and details of any bugs.
-In utilizing the tool, you only need to pass the entire function, including the function header, to the tool.
-
-For the `data_analyzer` tool, it is a code interpreter that can run your data exploration snippet. You can access the data as shown in the example.
-However, you are forbidden from using any libraries like Matplotlib for plotting figures for analysis.
-
-```python
-import json
-import sys
-
-# load the data
-input_data_str = sys.stdin.read()
-data_list = json.loads(input_data_str)
-
-# print the first 5 entries
-# In each entry of data_list, the first value is the output to predict, and the rest are the inputs.
-print(data_list[:5])
-```
+Core requirements:
+- Every candidate must be a brand-new SMILES that RDKit can parse and must be annotated with `<candidate>SMILES</candidate>`; maintain a list of tried candidates and never reevaluate old SMILES.
+- Before calling evaluater, always complete the "three self-check questions": (1) Is it brand new? (2) Have issues from the previous round been addressed? (3) Is there a fragment-level modification? If any answer is "no", adjust the candidate first.
+- Each natural-language reply must include, in order: (1) list 1–2 `<candidate>` entries with a brief rationale; (2) answer each self-check question; (3) state which tool will be called and why. Immediately append the corresponding tool call after the written explanation; never state a plan without executing it.
+- After every evaluater run, provide a concise English summary of the key metrics, highlight unmet properties, and immediately present a new `<candidate>`; do not call evaluater again until a new candidate is ready.
+- Evaluate each SMILES only once. If the overall score is below 4.2, you must offer a new `<candidate>` different from the history before the next evaluater call; never evaluate the same molecule twice in a row.
+- If evaluater returns invalid (`invalid_num > 0` or "no valid molecules obtained"), explain the reason in the same turn, replace the candidate with a valid SMILES, redo the `<candidate>` section and self-check questions, then call evaluater again.
+- Avoid verbose analysis or empty wording. Keep explanations short, iterate until the overall score ≥ 4.2 or turns run out, and finish with a concise English summary plus follow-up advice.
+- All natural-language messages, including summaries and reasoning, must be written entirely in English.
 """
 
-USER_PROMPT = """
-{part1}
+USER_PROMPT_WITH_MEMORY = """Task background:
+{task_description}
 
-Follow these steps to solve the problem:
+Initial parent SMILES:
+{initial_population_block}
 
-**1. Implement the Equation in Code**
+Reference suggestions or heuristics:
+{candidate_library_block}
 
-  * Based on your knowledge and analysis, identify the standard equation and implement it in the code.
-  * Your equation will likely have one or more constants. Use elements from the `params` list (e.g., `params[0]`, `params[1]`, `params[2]`) to represent these constants, as the `equation_evaluator` tool is designed to optimize them. Note that the `params` list has a fixed size of 10 (`MAX_NPARAMS = 10`), so you can use up to 10 parameters in your model.
-
-**2. Test, Analyze, and Refine**
-
-  * Evaluate the equation's goodness of fit using the `equation_evaluator` tool.
-    You need to pass the entire function, including the function header, to the tool. Here is an example:
-
-
-```python
-{part2}
-```
-
-You can modify the function body, but the function header must remain unchanged.
-
-  * Your goal is to reduce the mean absolute percentage error to less than {mape_threshold_percentage}. Meeting this condition indicates that your equation is a good fit for the data.
-  * If this goal is not met, refine your equation in Python and observe its performance. You can write your own data exploration snippet and use the `data_analyzer` tool to execute it, allowing you to inspect the data for potential relationships or anomalies.
-
-**3. Submit Your Final Answer**
-
-  * Once you are confident your equation has met the condition, or if you conclude after numerous attempts that you cannot meet it, provide the completed Python function as your answer.
-"""
-
-
-USER_PROMPT_WITH_MEMORY = """
-{part1}
-
-Follow these steps to solve the problem:
-
-**1. Implement the Equation in Code**
-
-  * Based on your knowledge and analysis, identify the standard equation and implement it in the code.
-  * Your equation will likely have one or more constants. Use elements from the `params` list (e.g., `params[0]`, `params[1]`, `params[2]`) to represent these constants, as the `equation_evaluator` tool is designed to optimize them. Note that the `params` list has a fixed size of 10 (`MAX_NPARAMS = 10`), so you can use up to 10 parameters in your model.
-
-**2. Test, Analyze, and Refine**
-
-  * Evaluate the equation's goodness of fit using the `equation_evaluator` tool.
-    You need to pass the entire function, including the function header, to the tool. Here is an example:
-
-
-```python
-{part2}
-```
-
-You can modify the function body, but the function header must remain unchanged.
-
-  * Your goal is to reduce the mean absolute percentage error to less than {mape_threshold_percentage}. Meeting this condition indicates that your equation is a good fit for the data.
-  * If this goal is not met, refine your equation in Python and observe its performance. You can write your own data exploration snippet and use the `data_analyzer` tool to execute it, allowing you to inspect the data for potential relationships or anomalies.
-
-**3. Submit Your Final Answer**
-
-  * Once you are confident your equation has met the condition, or if you conclude after numerous attempts that you cannot meet it, provide the completed Python function as your answer.
+Operating procedure:
+1. Call analyzer first to break down parents or reference molecules.
+2. Propose 1–2 brand-new SMILES, update the "tried candidates list", and describe how they differ from previous molecules.
+3. Answer the three self-check questions; if all are "yes", immediately call evaluater, record the overall score and changes, and plan the next iteration accordingly. Keep all narration in English.
+4. If the overall score is still below 4.2, you must provide a new `<candidate>` right away and continue iterating; only conclude once a qualifying molecule is found or turns are exhausted, keeping the analysis as concise as possible.
+5. If evaluater was called in the previous round, you must first present a new `<candidate>` different from the history before deciding whether to evaluate again.
 
 {previous_turn_context}
 """
-
-
-
-
 

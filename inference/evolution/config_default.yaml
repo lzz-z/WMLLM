@@ -1,0 +1,57 @@
+exper_name: "mollm_evolution_demo"
+run_timestamp: ""
+description: "Evolutionary optimization run using WMLLM multi-turn tool calls."
+save_dir: "/home/lzz/WMLLM/outputs/evolution"
+save_suffix: "demo"
+
+task_description: "Iteratively design novel molecules that minimise SA/DRD2/GSK3B while maximising QED/JNK3."
+template_path: "/home/lzz/WMLLM/inference/data/mollm_sample.json"
+initial_population:
+  file: "/home/lzz/WMLLM/inference/data/data_goal5.json"
+  key: "random1"
+  limit: 100
+
+model:
+  name: "qwen3-max" #"gemini-2.5-flash-nothinking" #"qwen3-max"   
+  api_key_env: null
+  api_key: "sk-bULLNHiqJcrtpEmJNUvlaWCjzJdXxggy2yoNdfb9PdoercQW"
+  base_url: "http://35.220.164.252:3888/v1"
+  sandbox_urls: []
+
+population:
+  pop_size: 50
+  eval_budget: 3000
+  parents_per_prompt: 3
+  prompts_per_round: 10
+
+concurrency:
+  model: 25
+  tool: 25
+
+inference:
+  max_assistant_turns: 10
+
+objectives:
+  - name: "sa"
+    direction: "min"
+    description: "Synthetic accessibility."
+  - name: "drd2"
+    direction: "min"
+    description: "D2 receptor binding."
+  - name: "qed"
+    direction: "max"
+    description: "Drug-likeness."
+  - name: "gsk3b"
+    direction: "min"
+    description: "GSK3B activity."
+  - name: "jnk3"
+    direction: "max"
+    description: "JNK3 activity."
+
+training_bridge:
+  seed_dir: "/home/lzz/WMLLM/outputs/evolution/training"
+  reward_target: 5.0
+  reward_min: 0.0
+  reward_max: 1.0
+  epsilon: 1.0e-6
+

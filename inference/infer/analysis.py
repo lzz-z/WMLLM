@@ -1,7 +1,6 @@
 import json
 from collections import Counter, defaultdict
 import pandas as pd
-import numpy as np
 
 def analyze_results(json_file_path: str):
     """
@@ -83,12 +82,15 @@ def analyze_results(json_file_path: str):
                         if has_stderr and turn_num:
                             errors_per_turn[turn_num] += 1
 
-                        if tool_call_meta['tool_name'] == 'equation_evaluator':
+                        tool_name = tool_call_meta.get('tool_name')
+                        if tool_name == 'evaluater':
                             evaluation_code_count += 1
                             if has_stderr: evaluation_with_stderr += 1
-                        else:
+                        elif tool_name == 'analyzer':
                             analysis_code_count += 1
                             if has_stderr: analysis_with_stderr += 1
+                        else:
+                            analysis_code_count += 1
 
                         if bool(tool_call_meta.get('stdout')) and not has_stderr: output_distribution["Has stdout, No stderr"] += 1
                         elif bool(tool_call_meta.get('stdout')) and has_stderr: output_distribution["Has stdout, Has stderr"] += 1
@@ -114,7 +116,7 @@ def analyze_results(json_file_path: str):
 
     # --- Average Tool Calls per Dataset Section ---
     print("\n## 📊 Average Tool Calls per Dataset\n")
-    dataset_order_for_tool_calls = ['lsr_transform', 'lsr_synth/matsci', 'lsr_synth/chem_react', 'lsr_synth/bio_pop_growth', 'lsr_synth/phys_osc']
+    dataset_order_for_tool_calls = sorted(dataset_stats.keys())
     for dataset_name in dataset_order_for_tool_calls:
         stats = dataset_stats.get(dataset_name)
         if stats and stats['responses'] > 0:
@@ -165,26 +167,6 @@ def analyze_results(json_file_path: str):
         print("--- Per-Turn Statistics ---")
         print(turn_df.to_string(index=False))
 
-        # --- Success Rate by Turns ---
-        success_by_turns = defaultdict(lambda: {'success': 0, 'total': 0})
-        for res in results_data:
-            num_turns = turns_per_problem.get(res.get('index'))
-            if num_turns:
-                success_by_turns[num_turns]['total'] += 1
-                if res.get('submitted_results', {}).get('success') == 1.0:
-                    success_by_turns[num_turns]['success'] += 1
-        
-        if success_by_turns:
-            success_data = {
-                "Turns Taken": sorted(success_by_turns.keys()),
-                "Num Problems": [success_by_turns[t]['total'] for t in sorted(success_by_turns.keys())],
-                "Num Successful": [success_by_turns[t]['success'] for t in sorted(success_by_turns.keys())]
-            }
-            success_df = pd.DataFrame(success_data)
-            success_df["Success Rate"] = ((success_df["Num Successful"] / success_df["Num Problems"]) * 100).map('{:.2f}%'.format)
-            print("\n--- Success Rate by Number of Turns Taken ---")
-            print(success_df.to_string(index=False))
-
     else:
         print("No turn-based data was found.")
     print("-" * 60)
@@ -204,89 +186,7 @@ def analyze_results(json_file_path: str):
         print("No tool calls were made to analyze.")
     print("-" * 60)
 
-    # --- Final Submitted Results Sections ---
-    print("\n" + "="*60)
-    print("     Final Submitted Results Statistics by Dataset")
-    print("="*60)
-    
-    grouped_results = defaultdict(list)
-    for res in results_data:
-        if res.get('submitted_results') and isinstance(res['submitted_results']['mse'], (int,float)):
-            grouped_results[res['source']].append(res['submitted_results'])
-            
-    dataset_order = ['lsr_transform', 'lsr_synth/matsci', 'lsr_synth/chem_react', 'lsr_synth/bio_pop_growth', 'lsr_synth/phys_osc']
-    
-    for dataset_name in dataset_order:
-        valid_submissions = grouped_results.get(dataset_name)
-        print(f"\n--- 📊 Statistics for: {dataset_name} ---")
-        if not valid_submissions:
-            print("No valid results found for this dataset.")
-            continue
-        print(f"Total number of valid results: {len(valid_submissions)}")
-        avg_metrics = {}
-        for key in sorted(list(set().union(*(sub.keys() for sub in valid_submissions)))):
-            values = [sub[key] for sub in valid_submissions if key in sub and isinstance(sub[key], (int, float))]
-            if values: avg_metrics[key] = np.mean(values)
-        print("Average values for key metrics:")
-        if avg_metrics:
-            ordered_keys = ['acc_0.1', 'acc_0.01', 'acc_0.001', 'success']
-            
-            for key in ordered_keys:
-                if key in avg_metrics:
-                    avg_value = avg_metrics[key]
-                    print(f"  - **{key}**: {avg_value:.2%}")
-            
-            remaining_keys = sorted([k for k in avg_metrics if k not in ordered_keys])
-            for key in remaining_keys:
-                avg_value = avg_metrics[key]
-                if key in ['nmse', 'mse']:
-                    print(f"  - **{key}**: {avg_value:.2e}")
-                elif key == 'mape':
-                     print(f"  - **{key}**: {avg_value:.2%}")
-        else: print("  No numeric metrics found to average.")
-    
-    # --- NEWLY ADDED: Overall Final Statistics for the Entire Test Set ---
-    print("\n" + "="*60)
-    print("--- 🌍 Overall Final Statistics for the Entire Test Set ---")
-    print("="*60 + "\n")
-    
-    all_valid_submissions = [
-        res['submitted_results'] for res in results_data
-        if res.get('submitted_results') and isinstance(res['submitted_results'].get('mse'), (int, float))
-    ]
-    
-    if not all_valid_submissions:
-        print("No valid results found in the entire test set.")
-    else:
-        num_total_valid = len(all_valid_submissions)
-        print(f"Total number of valid results across all datasets: {num_total_valid}")
-        
-        overall_keys = set().union(*(sub.keys() for sub in all_valid_submissions))
-        overall_avg_metrics = {}
-        for key in sorted(list(overall_keys)):
-            values = [sub[key] for sub in all_valid_submissions if key in sub and isinstance(sub[key], (int, float))]
-            if values:
-                overall_avg_metrics[key] = np.mean(values)
-                
-        print("\nAverage values for key metrics across the entire test set:")
-        if overall_avg_metrics:
-            ordered_keys = ['acc_0.1', 'acc_0.01', 'acc_0.001', 'success']
-            
-            for key in ordered_keys:
-                if key in overall_avg_metrics:
-                    avg_value = overall_avg_metrics[key]
-                    print(f"  - **{key}**: {avg_value:.2%}")
-            
-            remaining_keys = sorted([k for k in overall_avg_metrics if k not in ordered_keys])
-            for key in remaining_keys:
-                avg_value = overall_avg_metrics[key]
-                if key in ['nmse', 'mse']:
-                    print(f"  - **{key}**: {avg_value:.2e}")
-                elif key == 'mape':
-                     print(f"  - **{key}**: {avg_value:.2%}")
-        else:
-            print("  No numeric metrics found to average.")
-
+    print("\nSummary statistics for tool execution status:\n")
     print("\n" + "="*60)
     print("## ⚙️ Tool Call Execution Status Distribution\n")
     if total_tool_calls > 0 and execution_status_distribution:

@@ -103,7 +103,7 @@ class DynamicGenDataset(RLHFDataset):
 
         logger.info(f"new dataset len: {len(self.dataframe)}")
 
-    def on_batch_end(self, batch: DataProto) -> None:
+    def on_batch_end(self, batch: Optional[DataProto] = None) -> None:
         """
         Generate data using the provided data generation strategy.
         Note: This method is intended to change the dataset after each training batch.

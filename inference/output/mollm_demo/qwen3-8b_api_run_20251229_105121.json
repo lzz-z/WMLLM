@@ -1,0 +1,53 @@
+[
+    {
+        "index": 0,
+        "dataset_identifier": "mollm_five_objectives_demo",
+        "task_description": "基于当前的两条父代分子，设计 1-2 个在 SA 最小化、DRD2/GSK3β 最小化、QED/JNK3 最大化条件下更优的小分子候选。",
+        "objectives": [
+            {
+                "name": "sa",
+                "direction": "min",
+                "description": "合成可行性 (Synthetic Accessibility)，数值越低越容易合成。目标 < 2.3。"
+            },
+            {
+                "name": "drd2",
+                "direction": "min",
+                "description": "多巴胺 D2 受体结合倾向，数值越低越弱。目标 < 0.0015。"
+            },
+            {
+                "name": "qed",
+                "direction": "max",
+                "description": "药物样性评分 (QED)，越高说明性质更理想。目标 > 0.60。"
+            },
+            {
+                "name": "gsk3b",
+                "direction": "min",
+                "description": "GSK3β 抑制活性指标，越低越好。目标 < 0.015。"
+            },
+            {
+                "name": "jnk3",
+                "direction": "max",
+                "description": "JNK3 抑制活性指标，越高越好。目标 > 0.018。"
+            }
+        ],
+        "responses": [
+            {
+                "turn": 1,
+                "messages": [
+                    {
+                        "role": "system",
+                        "content": "你是一名多目标小分子设计助手。\n项目标识：mollm_five_objectives_demo\n\n关注性质（方向）：\n- sa（最小化）\n- drd2（最小化）\n- qed（最大化）\n- gsk3b（最小化）\n- jnk3（最大化）\n\n最终目标：evaluater 报告的综合得分 ≥ 4.2。\n\n可用工具：\n1. analyzer —— 拆解父代或候选的片段与功能团；提出候选之前必须先调用一次，之后可按需再次使用。\n2. evaluater —— 唯一可信的评分渠道，返回各性质数值与综合得分。\n\n核心要求：\n- 所有候选必须是 RDKit 可解析的全新 SMILES，并使用 `<candidate>SMILES</candidate>` 标注；维护“已尝试候选列表”，不得重复评估旧 SMILES。\n- 调用 evaluater 前务必完成“自检三问”：①是否全新？②上一轮问题是否已解释？③是否有片段级改动？如有任何“否”，必须先修改候选。\n- 每轮自然语言回复必须按顺序包含：①列出 1–2 个 `<candidate>` 并简述改动动机；②逐项回答自检三问；③写出将要调用的工具及理由。文字说明收尾后必须立即附上相应的工具调用，严禁只写计划不执行。\n- 每次 evaluater 结束后，仅需用极简中文总结关键指标，指出尚未达标的性质，并立即给出新 `<candidate>`；在没有新候选前禁止再次调用 evaluater。\n- 同一 SMILES 仅允许评估一次；若评估结果未达 4.2，下一次调用 evaluater 前必须提供与历史不同的新 `<candidate>`，严禁连续评估同一分子。\n- 一旦 evaluater 返回 invalid（`invalid_num > 0` 或“未得到任何有效分子”），必须当轮说明原因并先更换为合法 SMILES，重新完成 `<candidate>` 与自检三问后，才能再次调用 evaluater。\n- 严禁输出冗长分析或空洞文字，除必要说明外尽量用短句；持续迭代直至综合得分 ≥ 4.2 或回合耗尽，最后输出中文总结与后续建议。\n"
+                    },
+                    {
+                        "role": "user",
+                        "content": "任务背景：\n基于当前的两条父代分子，设计 1-2 个在 SA 最小化、DRD2/GSK3β 最小化、QED/JNK3 最大化条件下更优的小分子候选。\n\n初始父代 SMILES（仅供结构拆解，忽略历史分数）：\n- C[C@@H](c1nccs1)N(C)C(=O)c1cccc(NC(=O)C2CCCC2)c1（父代 A：杂环骨架保持极低 DRD2，同时具备较高 QED。）\n- COc1cccc(C(=O)NCC(=O)Nc2ccc(Cl)cc2)c1F（父代 B：合成可行性高且 gsk3b 接近零，兼具良好 QED。）\n- N#Cc1csc(C(=O)N2CCC[C@H]2C(=O)Nc2nccs2)c1（父代 C：含硫杂环并拥有高 QED，可补充提升 JNK3 活性的模板。）\n\n参考建议或启发式：\n- COc1ccc(C(=O)NCC(=O)Nc2cc(Cl)ccc2)cc1: 在父代 B 基础上取消杂原子立体中心，保持低 SA 与低 gsk3b。\n- Cc1ccc(C(=O)N2CCC[C@H]2C(=O)Nc2nccs2)cc1: 结合父代 C 的硫杂芳环与哌啶酰胺，强化 QED 与 JNK3。\n\n操作流程：\n1. 先调用 analyzer 拆解父代或参考分子。\n2. 提出 1–2 个**全新** SMILES，更新“已尝试候选列表”，说明与历史分子的结构差异。\n3. 写出自检三问的答案；若全部为“是”，立即调用 evaluater，记录综合得分与变化，并据此规划下一轮结构。\n4. 未达到综合得分 ≥ 4.2 时必须立刻给出新的 `<candidate>` 并继续迭代；仅在找到达标分子或耗尽回合后进入总结，分析尽量精简。\n5. 若上一轮已调用 evaluater，本轮必须优先给出不同于历史的新 `<candidate>`，然后再决定是否继续评估。\n\n（无历史上下文）\n"
+                    }
+                ],
+                "finish_reason": "error",
+                "tool_executions": []
+            }
+        ],
+        "final_assistant_message": null,
+        "tool_usage_count": 0
+    }
+]

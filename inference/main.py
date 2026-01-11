@@ -23,9 +23,9 @@ if __name__ == "__main__":
     )
     parser.add_argument(
         "--sandbox-urls", 
-        nargs='+', 
-        required=True, 
-        help="One or more URLs for the sandbox execution environments."
+        nargs='*',
+        default=None,
+        help="Sandbox execution endpoints (可选，若留空则禁用沙箱调用)."
     )
     parser.add_argument(
         "--api_key",
@@ -87,7 +87,7 @@ if __name__ == "__main__":
     asyncio.run(run_inference_batch(
         model_name=args.model_name,
         model_url=args.model_url,
-        sandbox_urls=args.sandbox_urls,
+        sandbox_urls=args.sandbox_urls or [],
         parquet_file_path=args.parquet_file_path,
         mape_threshold=args.mape_threshold,
         num_turns=args.num_turns,

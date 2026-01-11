@@ -1,0 +1,17 @@
+train_files: null
+val_files: null
+train_batch_size: 1
+val_batch_size: 1
+max_prompt_length: 512
+max_response_length: 512
+filter_overlong_prompts: True
+truncation: 'error'
+return_raw_chat: False
+prompt_key: prompt
+response_key: responses
+reward_fn_key: default
+sampler: null
+shuffle: True
+seed: 1
+n_samples: null
+dataloader_num_workers: 8

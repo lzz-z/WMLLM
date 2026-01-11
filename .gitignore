@@ -1,3 +1,20 @@
-__pycache__/
-data/
+# 大型输出目录
+outputs/
+wandb/
+log/
 
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+*.egg
+
+# Jupyter
+.ipynb_checkpoints/
+
+# 其他
+*.ckpt
+*.pt
+*.pth
+*.bin

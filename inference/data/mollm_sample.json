@@ -1,0 +1,155 @@
+[
+  {
+  "dataset_identifier": "mollm_five_objectives_demo",
+    "task_description": "Design 1–2 improved small-molecule candidates that minimize SA, DRD2, GSK3B and maximize QED and JNK3 based on the current parent molecules.",
+  "objectives": [
+    {
+      "name": "sa",
+      "direction": "min",
+        "description": "Synthetic accessibility (SA); lower values indicate easier synthesis."
+    },
+    {
+      "name": "drd2",
+      "direction": "min",
+        "description": "Dopamine D2 receptor binding tendency; lower values indicate weaker binding."
+    },
+    {
+      "name": "qed",
+      "direction": "max",
+        "description": "Quantitative estimate of drug-likeness (QED); higher values imply better properties."
+    },
+    {
+      "name": "gsk3b",
+      "direction": "min",
+        "description": "GSK3B inhibitory activity index; lower values are preferred."
+    },
+    {
+      "name": "jnk3",
+      "direction": "max",
+        "description": "JNK3 inhibitory activity index; higher values are preferred."
+    }
+  ],
+  "initial_population": [
+    {
+      "smiles": "C[C@@H](c1nccs1)N(C)C(=O)c1cccc(NC(=O)C2CCCC2)c1",
+      "properties": {
+        "sa": 2.6392297133798586,
+        "drd2": 0.000119205583564749,
+        "qed": 0.8759597629628451,
+        "gsk3b": 0.07,
+        "jnk3": 0.02
+      },
+        "notes": "Parent A: heterocycle scaffold keeps very low DRD2 while maintaining high QED."
+    },
+    {
+      "smiles": "COc1cccc(C(=O)NCC(=O)Nc2ccc(Cl)cc2)c1F",
+      "properties": {
+        "sa": 1.7889950614353722,
+        "drd2": 0.0001854774651055924,
+        "qed": 0.8819139368367978,
+        "gsk3b": 0.0,
+        "jnk3": 0.01
+      },
+        "notes": "Parent B: highly synthesizable with near-zero GSK3B and strong QED."
+    },
+    {
+      "smiles": "N#Cc1csc(C(=O)N2CCC[C@H]2C(=O)Nc2nccs2)c1",
+      "properties": {
+        "sa": 3.0168000544797424,
+        "drd2": 0.00015649548700657684,
+        "qed": 0.93434799130817,
+        "gsk3b": 0.04,
+        "jnk3": 0.03
+      },
+        "notes": "Parent C: sulfur-containing heterocycle with high QED that can boost JNK3 activity."
+    }
+  ],
+  "recommended_candidates": [
+    {
+      "smiles": "COc1ccc(C(=O)NCC(=O)Nc2cc(Cl)ccc2)cc1",
+        "rationale": "Remove the heteroatom stereocenter from parent B to maintain low SA and low GSK3B."
+    },
+    {
+      "smiles": "Cc1ccc(C(=O)N2CCC[C@H]2C(=O)Nc2nccs2)cc1",
+        "rationale": "Combine parent C\u2019s sulfur-containing aromatic ring with a piperidide amide to strengthen QED and JNK3."
+    }
+  ],
+  "tool_context": {
+    "analysis_lookup": {
+      "C[C@@H](c1nccs1)N(C)C(=O)c1cccc(NC(=O)C2CCCC2)c1": {
+          "core_fragments": ["thiazole-phenyl core", "bis-amide side chain"],
+          "functional_groups": ["tertiary amine", "amide", "heterocyclic sulfur"],
+          "observations": "Heterocycle supports low DRD2 while maintaining high QED."
+      },
+      "COc1cccc(C(=O)NCC(=O)Nc2ccc(Cl)cc2)c1F": {
+          "core_fragments": ["disubstituted phenyl ring", "bis-amide bridge"],
+          "functional_groups": ["amide", "aromatic halogen", "methoxy"],
+          "observations": "Compact structure; electron-withdrawing substituents help reduce GSK3B."
+      },
+      "N#Cc1csc(C(=O)N2CCC[C@H]2C(=O)Nc2nccs2)c1": {
+          "core_fragments": ["thio-heteroaryl scaffold", "piperidinyl lactam"],
+          "functional_groups": ["nitrile", "bis-amide", "heterocyclic nitrogen"],
+          "observations": "Multiple hydrogen-bond sites raise QED/JNK3 but slightly increase SA."
+      }
+    },
+    "evaluation_lookup": {
+      "C[C@@H](c1nccs1)N(C)C(=O)c1cccc(NC(=O)C2CCCC2)c1": {
+        "properties": {
+          "sa": 2.6392297133798586,
+          "drd2": 0.000119205583564749,
+          "qed": 0.8759597629628451,
+          "gsk3b": 0.07,
+          "jnk3": 0.02
+        },
+        "overall_score": 3.6437,
+        "meets_objectives": {
+          "sa": false,
+          "drd2": true,
+          "qed": true,
+          "gsk3b": false,
+          "jnk3": false
+        },
+          "notes": "Very low DRD2 and high QED make it a strong pharmacophore template."
+      },
+      "COc1cccc(C(=O)NCC(=O)Nc2ccc(Cl)cc2)c1F": {
+        "properties": {
+          "sa": 1.7889950614353722,
+          "drd2": 0.0001854774651055924,
+          "qed": 0.8819139368367978,
+          "gsk3b": 0.0,
+          "jnk3": 0.01
+        },
+        "overall_score": 3.8041,
+        "meets_objectives": {
+          "sa": true,
+          "drd2": true,
+          "qed": true,
+          "gsk3b": true,
+          "jnk3": false
+        },
+          "notes": "Balanced performance across metrics; only JNK3 still requires improvement."
+      },
+      "N#Cc1csc(C(=O)N2CCC[C@H]2C(=O)Nc2nccs2)c1": {
+        "properties": {
+          "sa": 3.0168000544797424,
+          "drd2": 0.00015649548700657684,
+          "qed": 0.93434799130817,
+          "gsk3b": 0.04,
+          "jnk3": 0.03
+        },
+        "overall_score": 3.7001,
+        "meets_objectives": {
+          "sa": false,
+          "drd2": true,
+          "qed": true,
+          "gsk3b": false,
+          "jnk3": true
+        },
+          "notes": "Strong on QED/JNK3 and offers diversity, though SA remains high."
+      }
+    },
+    "objectives": ["sa", "drd2", "qed", "gsk3b", "jnk3"]
+  }
+  }
+]
+

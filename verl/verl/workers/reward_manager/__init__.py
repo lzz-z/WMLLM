@@ -16,6 +16,7 @@ from .registry import get_reward_manager_cls, register  # noqa: I001
 from .batch import BatchRewardManager
 from .dapo import DAPORewardManager
 from .naive import NaiveRewardManager
+from .molecule import MoleculeRewardManager
 from .prime import PrimeRewardManager
 from .sr_scientist import SRScientistRewardManager
 
@@ -25,6 +26,7 @@ __all__ = [
     "BatchRewardManager",
     "DAPORewardManager",
     "NaiveRewardManager",
+    "MoleculeRewardManager",
     "PrimeRewardManager",
     "register",
     "get_reward_manager_cls",

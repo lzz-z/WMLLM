@@ -1,8 +1,8 @@
-MODEL_PATH="../models/Qwen3-Coder-30B-A3B-Instruct"
+MODEL_PATH="/home/lzz/models/Qwen/Qwen3-8B"
 conda activate srscientist
 python3 -m sglang.launch_server --model-path $MODEL_PATH \
     --tp 8 \
-    --tool-call-parser qwen3_coder \
+    --tool-call-parser qwen25 \
     --mem-fraction-static 0.85
 
 
